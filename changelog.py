@@ -427,10 +427,14 @@ def run_json_mode(
                     entry["changelog"] = changelog
 
                 if detect and prev_tag is not None and cur_tag is not None:
-                    changed = pkg_repo.git.diff(
-                        prev_tag.commit.hexsha, cur_tag.commit.hexsha, "--name-only"
+                    revs = (prev_tag.commit.hexsha, cur_tag.commit.hexsha)
+                    changed = pkg_repo.git.diff(*revs, "--name-only").splitlines()
+                    # Only new recipes need running; edits to old ones (e.g.
+                    # license headers, formatting) are already applied.
+                    added = pkg_repo.git.diff(
+                        *revs, "--name-only", "--diff-filter=A"
                     ).splitlines()
-                    entry["alembic"] = [p for p in changed if "/alembic/" in p]
+                    entry["alembic"] = [p for p in added if "/alembic/" in p]
                     entry["mappings"] = [p for p in changed if "/mappings/" in p]
             except Exception as e:
                 entry["error"] = str(e)
